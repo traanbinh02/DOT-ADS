@@ -2,13 +2,17 @@
 
 **Chặn quảng cáo với một chạm.**
 
-[![Bản mới nhất](https://img.shields.io/github/v/release/USERNAME/REPO?label=Bản%20mới%20nhất&color=7C6CF2&style=flat)](https://github.com/USERNAME/REPO/releases/latest)
-[![Lượt tải](https://img.shields.io/github/downloads/USERNAME/REPO/total?label=Lượt%20tải&color=50B88A&style=flat)](https://github.com/USERNAME/REPO/releases)
+[![Bản mới nhất](https://img.shields.io/github/v/release/traanbinh02/DOT-ADS?label=B%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t&labelColor=7C6CF2&color=7C6CF2&style=flat)](https://github.com/traanbinh02/DOT-ADS/releases/latest)
+[![Lượt tải](https://img.shields.io/github/downloads/traanbinh02/DOT-ADS/total?label=L%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&labelColor=50B88A&color=50B88A&style=flat)](https://github.com/traanbinh02/DOT-ADS/releases)
 ![Platform](https://img.shields.io/badge/Safari-iOS-222222?style=flat)
 
 Dot Ads là extension chặn quảng cáo cho Safari iOS với giao diện tối giản: chỉ một chấm nhỏ nổi trên trang. Chạm để bật/tắt, nhấn giữ để mở bảng điều khiển.
 
-**[⬇️ Tải Dot Ads](https://github.com/USERNAME/REPO/releases/latest)**
+**[⬇️ Tải Dot Ads](https://github.com/traanbinh02/DOT-ADS/releases/latest)**
+
+<p align="center">
+  <img src="https://github.com/traanbinh02/DOT-ADS/blob/main/image.PNG?raw=true" alt="Dot Ads Preview" width="400">
+</p>
 
 ## Tính năng
 
@@ -34,7 +38,7 @@ Dot Ads là extension chặn quảng cáo cho Safari iOS với giao diện tối
 Dot Ads là userscript, chạy trên Safari thông qua ứng dụng **WBlock**.
 
 1. Tải ứng dụng **WBlock** trên App Store và hoàn tất phần setup.
-2. Tải phiên bản mới nhất của [Dot Ads](https://github.com/USERNAME/REPO/releases/latest).
+2. Tải phiên bản mới nhất của [Dot Ads](https://github.com/traanbinh02/DOT-ADS/releases/latest).
 3. Vào **Userscript → Userscript → File → Choose File**, chọn file `dot-ads_user.js` vừa tải rồi nhấn **Add**.
 4. Chuyển sang tab **Filters**, nhấn biểu tượng **Reload** để áp dụng.
 
@@ -113,4 +117,10 @@ Dữ liệu được lưu qua `GM.setValue` và sao lưu vào `localStorage` c�
 
 ## Giấy phép
 
-MIT
+Dot Ads là dự án mã nguồn mở được phát hành theo giấy phép **MIT License**.
+
+Bạn được tự do sử dụng, chỉnh sửa, phân phối và phát triển dựa trên mã nguồn của dự án, với điều kiện tuân thủ các điều khoản của giấy phép MIT.
+
+© 2026 **traanbinh02**
+
+Made with ❤️ for a cleaner browsing experience.
