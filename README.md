@@ -2,7 +2,13 @@
 
 **Chặn quảng cáo với một chạm.**
 
+[![Bản mới nhất](https://img.shields.io/github/v/release/USERNAME/REPO?label=Bản%20mới%20nhất&color=7C6CF2&style=flat)](https://github.com/USERNAME/REPO/releases/latest)
+[![Lượt tải](https://img.shields.io/github/downloads/USERNAME/REPO/total?label=Lượt%20tải&color=50B88A&style=flat)](https://github.com/USERNAME/REPO/releases)
+![Platform](https://img.shields.io/badge/Safari-iOS-222222?style=flat)
+
 Dot Ads là extension chặn quảng cáo cho Safari iOS với giao diện tối giản: chỉ một chấm nhỏ nổi trên trang. Chạm để bật/tắt, nhấn giữ để mở bảng điều khiển.
+
+**[⬇️ Tải Dot Ads](https://github.com/USERNAME/REPO/releases/latest)**
 
 ## Tính năng
 
@@ -28,8 +34,9 @@ Dot Ads là extension chặn quảng cáo cho Safari iOS với giao diện tối
 Dot Ads là userscript, chạy trên Safari thông qua ứng dụng **WBlock**.
 
 1. Tải ứng dụng **WBlock** trên App Store và hoàn tất phần setup.
-2. Vào **Userscript → Userscript → File → Choose File**, chọn file `dot-ads_user.js` vừa tải rồi nhấn **Add**.
-3. Chuyển sang tab **Filters**, nhấn biểu tượng **Reload** để áp dụng.
+2. Tải phiên bản mới nhất của [Dot Ads](https://github.com/USERNAME/REPO/releases/latest).
+3. Vào **Userscript → Userscript → File → Choose File**, chọn file `dot-ads_user.js` vừa tải rồi nhấn **Add**.
+4. Chuyển sang tab **Filters**, nhấn biểu tượng **Reload** để áp dụng.
 
 Mở Safari và truy cập một trang web bất kỳ để kiểm tra. Nếu thấy **dấu chấm xanh** xuất hiện thì Dot Ads đã hoạt động.
 
@@ -80,13 +87,11 @@ Có thể chỉnh trong object `CONFIG` ở đầu file `dot-ads_user.js`:
 |---|---|
 | `allow` | Tên miền không bao giờ bị chặn (mặc định: `microsoft.com`, `windows.com`, `windowsupdate.com`, `wikipedia.org`) |
 | `names` | Tên `id`/`class` ẩn sẵn (`smartbanner`, `app-banner`, `cookie-popup`, `*adsbygoogle*`) |
-| `texts` | Từ khoá văn bản ẩn sẵn (`Tải ứng dụng`, `Quảng cáo`) |
 | `hosts` | Tên miền chặn thêm |
 | `links` | Từ khoá link chặn sẵn (link rút gọn, cờ bạc: `bet`, `casino`, `xoso`...) |
 | `appAllow` | Scheme app được phép mở (ví dụ `zalo`) |
 | `frames` | Chạy trong iframe |
 | `antiAdblock` | Qua mặt phát hiện adblock, bảo vệ player |
-| `playerAds` | Bỏ qua quảng cáo trong video |
 | `onboarding` | Hiện hướng dẫn cho người mới |
 
 ## Lưu trữ dữ liệu
