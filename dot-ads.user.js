@@ -21,6 +21,8 @@
 // ==/UserScript==
 (async function () {
   'use strict';
+  // Có trình quản lý (như Cipahi) đưa vào một window giả, gọi hàm gốc trên đó là lỗi: luôn dùng cửa sổ thật
+  const window = document.defaultView;
   const CONFIG = {
     allow: ['microsoft.com', 'windows.com', 'windowsupdate.com', 'wikipedia.org','facebook.com','messenger.com','instagram.com','youtube.com'],
     names: ['smartbanner', 'app-banner', 'cookie-popup', '*adsbygoogle*'],
@@ -255,10 +257,10 @@
     for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
     return u.buffer;
   };
-  const readFontCache = async (key = FONT_CACHE_KEY) => {
+  const readFontCache = async () => {
     if (!GMOK) return null;
     try {
-      let v = await gmGet(key, null);
+      let v = await gmGet(FONT_CACHE_KEY, null);
       if (typeof v === 'string') v = JSON.parse(v);
       return (v && fontValid(v.f)) ? v.f : null;
     } catch (e) { return null; }
@@ -324,16 +326,12 @@
     };
     go();
   }
-  const TITLE_CSS_URL = 'https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&display=swap', TITLE_CACHE_KEY = 'fontcache:unb1';
+  const TITLE_CSS_URL = 'https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&display=swap';
   let titleFontOk = false;
   async function loadTitleFont() {
     if (titleFontOk) return;
     try {
-      let list = await readFontCache(TITLE_CACHE_KEY);
-      if (!fontValid(list)) {
-        list = await fetchFontData(TITLE_CSS_URL);
-        if (fontValid(list) && GMOK) gmSet(TITLE_CACHE_KEY, JSON.stringify({ t: Date.now(), f: list })).catch(() => {});
-      }
+      const list = await fetchFontData(TITLE_CSS_URL);
       titleFontOk = fontValid(list) && fontApply(list, 'Dot Ads Display') > 0;
       await document.fonts.load("700 24px 'Dot Ads Display'", 'Chào mừng đến');
     } catch (e) {}
@@ -401,11 +399,17 @@
   };
   const newer = (a, b) => (a && b) ? ((b._t || 0) > (a._t || 0) ? b : a) : (a || b || null);
   let writing = 0, wgen = 0;
+  // Trình quản lý đôi khi bỏ sót yêu cầu đọc lúc trang vừa mở: hỏi lại vài lần, câu trả lời nào tới trước thì lấy
+  const gmAsk = (k, d) => new Promise((ok, no) => {
+    const ask = () => { try { Promise.resolve(gmGet(k, d)).then(ok, no); } catch (e) { no(e); } };
+    ask();
+    [500, 1500].forEach(ms => setTimeout(ask, ms));
+  });
   const gReadRaw = async k => {
     let a = null;
     if (GMOK) {
       try {
-        let v = await gmGet(k, null);
+        let v = await gmAsk(k, null);
         if (typeof v === 'string') v = JSON.parse(v);
         if (v && typeof v === 'object') a = v;
       } catch (e) {}
@@ -474,7 +478,7 @@
     }
   }
   const [syncSet, syncGlb, syncSite, syncLearn, syncTrust] = bootAsync
-    ? await Promise.all(bootKeys.map(gReadRaw)) : bootKeys.map(gmGetSync);
+    ? await Promise.race([Promise.all(bootKeys.map(gReadRaw)), new Promise(ok => setTimeout(ok, 2500, []))]) : bootKeys.map(gmGetSync);
   holdAds.disconnect();
   if (syncSet && syncSet.on === false) held.forEach(([n, type]) => {
     const c = document.createElement('script');
@@ -3072,6 +3076,28 @@
     scanFrames(document, 0);
     setInterval(() => { if (document.hidden) return; pruneFrames(); scanFrames(document, 0); }, 800);
   }
+  // Có trang cấm gán innerHTML (Trusted Types) hoặc cấm style nội tuyến (CSP): tự dựng thẻ và đưa CSS qua adoptedStyleSheets
+  const VOID_TAG = /^(input|br|img|hr)$/i, SVG_NS = 'http://www.w3.org/2000/svg';
+  function putHTML(el, html) {
+    try { el.innerHTML = html; } catch (e) {
+      el.replaceChildren();
+      let cur = el.content || el;
+      const top = cur, re = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|[^"<>])*)>|([^<]+)/gi;
+      for (let m; (m = re.exec(html));) {
+        if (m[4]) { cur.append(m[4].replace(/&amp;/g, '&').replace(/&lt;/g, '<')); continue; }
+        if (m[1]) { if (cur !== top) cur = cur.parentNode; continue; }
+        const svg = m[2] === 'svg' || cur.namespaceURI === SVG_NS, n = svg ? document.createElementNS(SVG_NS, m[2]) : document.createElement(m[2]);
+        m[3].replace(/([\w:-]+)(?:="([^"]*)")?/g, (_, k, v) => n.setAttribute(k, (v || '').replace(/&amp;/g, '&')));
+        cur.append(n);
+        if (!VOID_TAG.test(m[2]) && !/\/$/.test(m[3])) cur = n;
+      }
+    }
+    (el.content || el).querySelectorAll('[style]').forEach(n => { n.style.cssText = n.getAttribute('style'); });
+  }
+  const adoptBlocked = root => root.querySelectorAll('style').forEach(s => {
+    if (s.sheet) return;
+    tryQ(() => { const c = new CSSStyleSheet(); c.replaceSync(s.textContent); root.adoptedStyleSheets = [...root.adoptedStyleSheets, c]; s.remove(); });
+  });
   function initUI() {
     if (document.getElementById('gdar-host') || !document.documentElement) return;
     loadFont();
@@ -3128,7 +3154,7 @@
       'transform:none!important;filter:none!important;overflow:visible!important;';
     const root = host.attachShadow({ mode: 'open' });
     const SIDE = DOT_SIDE === 'left' ? 'left' : 'right';
-    root.innerHTML = `
+    putHTML(root, `
     <style>
 :host{all:initial;--ne:#1fff6a;--nr:31,255,106;--ac:#34d36b;--ar:52,211,107;--ink:#04230f;--fg:#f5f5f7;--gy:#8b8b93;--gy2:#C7C7CB;--bad:#f87171;--w06:rgba(255,255,255,.06);--w08:rgba(255,255,255,.08);--w12:rgba(255,255,255,.12);--t42:rgba(255,255,255,.42);--t45:rgba(255,255,255,.45);--t55:rgba(255,255,255,.55);--sheet:#1c1c1e;--grab:rgba(255,255,255,.28);--cl:rgba(255,255,255,.75);--tabbg:rgba(255,255,255,.07);--tabact:rgba(255,255,255,.14);--ph:rgba(255,255,255,.28);--stbg:rgba(var(--nr),.14);--R:32px;--r:10px;--fc:rgba(var(--ar),.7);--glow:0 0 5px 1px rgba(var(--nr),.85);--ff:'Dot Ads Sans','Plus Jakarta Sans',-apple-system,system-ui,'Segoe UI',Roboto,sans-serif!important;font:400 16px/1.3 var(--ff)!important;color:var(--fg)!important;letter-spacing:normal!important;word-spacing:normal!important;text-transform:none!important;text-indent:0!important;text-align:start!important;text-shadow:none!important;white-space:normal!important;direction:ltr!important;-webkit-tap-highlight-color:transparent}
 *,*::before,*::after{box-sizing:border-box;margin:0;letter-spacing:normal;text-transform:none;line-height:1.3;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -3145,7 +3171,7 @@ label{display:flex;-webkit-tap-highlight-color:transparent}
 .g-hl{position:fixed;display:none;pointer-events:none;z-index:2147483645;border:2px solid var(--ne);border-radius:3px;background:rgba(var(--nr),.12);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
     </style>
     <div class="g-dot" popover="manual"></div>
-    <div class="g-hl"></div>`;
+    <div class="g-hl"></div>`);
     const applyColor = () => {
       const c = set.rnd ? COLOR_RANDOM : COLOR_GREEN, st = host.style;
       st.setProperty('--ne', c.hex);
@@ -3156,6 +3182,7 @@ label{display:flex;-webkit-tap-highlight-color:transparent}
     };
     applyColor();
     document.documentElement.appendChild(host);
+    adoptBlocked(root);
     const $ = id => root.querySelector('#' + id);
     const dot = root.querySelector('.g-dot');
     const hl = root.querySelector('.g-hl');
@@ -3172,7 +3199,7 @@ label{display:flex;-webkit-tap-highlight-color:transparent}
     every(1000, () => {
       if (!dot.isConnected) return;
       const r = dot.getBoundingClientRect();
-      if (!r.width) return;
+      if (!r.width) { promote(); return; }
       const t = tryQ(() => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), null);
       if (!t || t === host) return;
       if (TL) promote();
@@ -3199,9 +3226,9 @@ label{display:flex;-webkit-tap-highlight-color:transparent}
       } catch (e) { return false; }
     }
     const flash = (b, ok, idleHTML) => {
-      b.innerHTML = (ok ? ic('check', 14) : ic('x', 14)) + `<span>${ok ? 'Đã chép' : 'Lỗi'}</span>`;
+      putHTML(b, (ok ? ic('check', 14) : ic('x', 14)) + `<span>${ok ? 'Đã chép' : 'Lỗi'}</span>`);
       b.classList.toggle('ok', ok);
-      setTimeout(() => { b.innerHTML = idleHTML; b.classList.remove('ok'); }, 1200);
+      setTimeout(() => { putHTML(b, idleHTML); b.classList.remove('ok'); }, 1200);
     };
     let renderSheet = () => {}, closeInfo = () => {}, showInfoImpl = () => {};
     const ROWS_A = [
@@ -3508,7 +3535,7 @@ label{display:flex;-webkit-tap-highlight-color:transparent}
       const rowHtml = ([id, , title, sub, subId]) =>
         `<label class="g-set"><div>${title}<small${subId ? ` id="${subId}"` : ''}>${sub}</small></div>${SW(id)}</label>`;
       const tpl = document.createElement('template');
-      tpl.innerHTML = `
+      putHTML(tpl, `
     <style>
 :host{--ez:cubic-bezier(.16,1,.3,1);--t2:.2s;--t3:.3s;--ctl:inline-flex;--ctr:center}
 *,*::before,*::after{-webkit-tap-highlight-color:transparent!important}
@@ -3737,8 +3764,9 @@ to{opacity:1;transform:scale(1)}}
             </div>
             </div></div>
         </div>
-    </div>`;
+    </div>`);
       root.appendChild(tpl.content);
+      adoptBlocked(root);
       root.querySelectorAll('.g-swh').forEach(h => h.replaceWith(
         mkSwitch(h.dataset.id, h.dataset.h === '1', h.dataset.on, h.dataset.off)));
       ov = $('g-ov1');
@@ -3773,8 +3801,8 @@ to{opacity:1;transform:scale(1)}}
           b.classList.toggle('has', cur()[b.dataset.tab].length > 0);
         });
         const list = $('g-list'), arr = cur()[tab];
-        list.innerHTML = '';
-        if (!arr.length) { list.innerHTML = '<div class="g-empty">Chưa có mục nào</div>'; return; }
+        list.replaceChildren();
+        if (!arr.length) { putHTML(list, '<div class="g-empty">Chưa có mục nào</div>'); return; }
         arr.forEach((v, i) => {
           const chip = document.createElement('span');
           chip.className = 'g-chip';
@@ -3782,7 +3810,7 @@ to{opacity:1;transform:scale(1)}}
           s.textContent = v;
           const b = document.createElement('button');
           b.setAttribute('aria-label', 'Xoá');
-          b.innerHTML = ic('x', 10);
+          putHTML(b, ic('x', 10));
           bind(b, 'click', () => { arr.splice(i, 1); saveCur(); render(); applyRules(); });
           chip.append(s, b);
           list.appendChild(chip);
@@ -3958,7 +3986,7 @@ to{opacity:1;transform:scale(1)}}
           ['Khung nhúng', info.host && info.host !== HOST ? info.host : ''],
           ['Chặn theo tên miền', info.hideSel]];
         const box = $('g-info');
-        box.innerHTML = '';
+        box.replaceChildren();
         const idleCp = ic('copy', 14) + '<span>Sao chép</span>';
         rows.forEach(([label, val]) => {
           if (!val) return;
@@ -3972,12 +4000,12 @@ to{opacity:1;transform:scale(1)}}
           left.append(sm, code);
           const b = document.createElement('button');
           b.className = 'g-cp';
-          b.innerHTML = idleCp;
+          putHTML(b, idleCp);
           bind(b, 'click', async () => flash(b, await copyText(val), idleCp));
           if (label === 'Src' && info.qcKey) {
             const q = document.createElement('button');
             q.className = 'g-cp g-qc';
-            q.innerHTML = ic('shield', 14) + '<span>Chặn lớp QC</span>';
+            putHTML(q, ic('shield', 14) + '<span>Chặn lớp QC</span>');
             bind(q, 'click', applyCmd('qc'));
             const col = document.createElement('span');
             col.className = 'g-rcol';
@@ -3986,7 +4014,7 @@ to{opacity:1;transform:scale(1)}}
           } else row.append(left, b);
           box.appendChild(row);
         });
-        if (!box.children.length) box.innerHTML = '<div class="g-empty" style="padding:14px">Phần tử không có id / class / name</div>';
+        if (!box.children.length) putHTML(box, '<div class="g-empty" style="padding:14px">Phần tử không có id / class / name</div>');
         const bb = $('g-blk');
         bb.style.display = info.blkHost ? '' : 'none';
         bb.lastElementChild.textContent = 'Chặn ' + info.blkHost;
@@ -4387,7 +4415,7 @@ gl_FragColor=vec4(col,clamp(A,0.,1.));
       el.setAttribute('popover', 'manual');
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Giới thiệu Dot Ads');
-      el.innerHTML = `<div class="ob-bl"></div><div class="ob-veil"></div><div class="ob-hole"></div><div class="ob-bg"></div>
+      putHTML(el, `<div class="ob-bl"></div><div class="ob-veil"></div><div class="ob-hole"></div><div class="ob-bg"></div>
                 <div class="sc sb"></div><div class="ob-orb"><canvas></canvas></div><div class="sc sf"></div>
                 <div class="ob-sl"><div class="ob-st"></div>
                     <div class="ob-w"><div class="ob-eb"></div><div class="ob-h"></div><div class="ob-s"></div></div>
@@ -4397,13 +4425,14 @@ gl_FragColor=vec4(col,clamp(A,0.,1.));
                 <div class="ob-lg">Logo: Chroma</div>
                 <div class="ob-tx"><div class="ob-t"><span>Chào mừng đến</span><span>với Dot Ads</span></div>
                     <div class="ob-s">Chạm chấm để bật tắt, giữ để mở cài đặt.</div>
-                    <button class="ob-b">Xem hướng dẫn</button><button class="ob-k">Bỏ qua</button></div>`;
+                    <button class="ob-b">Xem hướng dẫn</button><button class="ob-k">Bỏ qua</button></div>`);
       obEl = el;
       await ready(delay);
       // đợi phông tiêu đề một nhịp để chữ không nhảy, quá lâu thì hiện luôn
       await Promise.race([loadTitleFont(), new Promise(r => setTimeout(r, 1500))]);
       if (document.getElementById('gdar-land')) { obEl = null; return; }
       root.append(css, el);
+      adoptBlocked(root);
       syncBusy();
       const q = s => el.querySelector(s);
       const orb = q('.ob-orb'), gem3d = q('.ob-orb canvas'), tx = q('.ob-tx'), lg = q('.ob-lg'), sl = q('.ob-sl'), back = q('.sb'), front = q('.sf'), skip = q('.ob-x'), next = q('.ob-sl .ob-b'), stage = q('.ob-st');
@@ -4468,8 +4497,8 @@ gl_FragColor=vec4(col,clamp(A,0.,1.));
       const fill = i => {
         const P = PAGES[i], h = q('.ob-h');
         cur = i;
-        back.innerHTML = P.back;
-        front.innerHTML = P.front;
+        putHTML(back, P.back);
+        putHTML(front, P.front);
         pageT = performance.now();
         q('.ob-eb').textContent = P.e;
         h.textContent = '';
@@ -4590,7 +4619,8 @@ gl_FragColor=vec4(col,clamp(A,0.,1.));
     else setTimeout(prebuild, 1500);
     if (CONFIG.onboarding !== false) startWelcome();
   }
-  initPicker();
+  tryQ(initPicker);
   if (!IS_FRAME) initUI();
   await storeP;
+  if (!IS_FRAME && gmDel) (await gmList()).filter(k => /^fontcache:(pfd|unb)/.test(k)).forEach(k => tryQ(() => gmDel(k)));
 })();
