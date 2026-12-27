@@ -1,14 +1,9 @@
 # Dot Ads
 
-**Chặn quảng cáo với một chạm.**
 
 [![Bản mới nhất](https://img.shields.io/github/v/release/traanbinh02/DOT-ADS?label=B%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t&labelColor=7C6CF2&color=7C6CF2&style=flat)](https://github.com/traanbinh02/DOT-ADS/releases/latest)
 [![Lượt tải](https://img.shields.io/github/downloads/traanbinh02/DOT-ADS/total?label=L%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&labelColor=50B88A&color=50B88A&style=flat)](https://github.com/traanbinh02/DOT-ADS/releases)
 ![Platform](https://img.shields.io/badge/Safari-iOS-222222?style=flat)
-
-Dot Ads là extension chặn quảng cáo cho Safari iOS với giao diện tối giản: chỉ một chấm nhỏ nổi trên trang. Chạm để bật/tắt, nhấn giữ để mở bảng điều khiển.
-
-**[⬇️ Tải Dot Ads](https://github.com/traanbinh02/DOT-ADS/releases/latest)**
 
 <p align="center">
   <img src="https://github.com/traanbinh02/DOT-ADS/blob/main/image.PNG?raw=true" alt="Dot Ads Preview" width="400">
@@ -17,12 +12,9 @@ Dot Ads là extension chặn quảng cáo cho Safari iOS với giao diện tối
 ## Tính năng
 
 - **Bật/tắt nhanh**: chấm xanh nhấp nháy là đang bật, chấm xám là đang tắt.
-- **Tự động chặn**: ẩn quảng cáo, banner, popup và nội dung nổi theo tên `id`/`class` phổ biến (`ad`, `ads`, `banner`, `popup`, `float-ad`, `app-download`...).
 - **Chặn & ẩn popup, tab lạ**: chặn lớp phủ, tab tự mở (`window.open`, popunder, clickunder) khi không có thao tác thật, và ẩn khung, viền, nút ✕ còn sót lại.
 - **Chặn chuyển hướng ngoài**: chặn điều hướng sang tên miền lạ, link rút gọn, trang cờ bạc/cá độ và các link mở app (`appname://`).
 - **Chặn tức thì**: ghi nhớ khung và popup đã ẩn để lần sau ẩn ngay khi tải trang.
-- **Quảng cáo video**: tự bỏ qua quảng cáo trong JW Player, Video.js, IMA; lọc cấu hình VAST/VMAP/ad schedule. Không đụng vào player chính.
-- **Qua mặt phát hiện adblock**: giả lập các phần tử "mồi" (bait) và ẩn tường chặn kiểu "hãy tắt trình chặn quảng cáo".
 - **Chọn phần tử**: nhấn giữ vào một phần tử để xem thông tin, selector, phần tử cha, lớp bên dưới; sao chép hoặc ẩn ngay.
 - **Bộ lọc tùy chỉnh** theo 3 loại:
   - **Phần tử**: tên (`smartbanner`, `*adsbygoogle*`) hoặc CSS selector (`.banner, #popup`).
